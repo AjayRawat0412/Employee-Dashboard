@@ -23,7 +23,8 @@ interface ApiResponse {
 
 const transformUser = (user: RawUser): User => ({
   id: user.id,
-  name: `${user.firstName} ${user.lastName}`,
+  firstName: user.firstName,
+  lastName: user.lastName,
   email: user.email,
   age: user.age,
   gender: user.gender,
@@ -63,13 +64,15 @@ export const userApi = {
       // Apply search filter
       if (params?.search) {
         const query = params.search.toLowerCase();
-        filtered = filtered.filter(
-          (user) =>
-            user.name.toLowerCase().includes(query) ||
+        filtered = filtered.filter((user) => {
+          const fullName = `${user.firstName} ${user.lastName}`;
+          return (
+            fullName.toLowerCase().includes(query) ||
             user.email.toLowerCase().includes(query) ||
             user.department.toLowerCase().includes(query) ||
             user.title.toLowerCase().includes(query)
-        );
+          );
+        });
       }
 
       // Apply department filter
@@ -84,8 +87,16 @@ export const userApi = {
 
       // Apply sorting
       if (params?.sortBy) {
-        const sortKey = params.sortBy as keyof User;
         filtered.sort((a, b) => {
+          if (params.sortBy === 'name') {
+            const aName = `${a.firstName} ${a.lastName}`;
+            const bName = `${b.firstName} ${b.lastName}`;
+            return params.sortOrder === 'desc'
+              ? bName.localeCompare(aName)
+              : aName.localeCompare(bName);
+          }
+
+          const sortKey = params.sortBy as keyof User;
           const aVal = a[sortKey];
           const bVal = b[sortKey];
 
